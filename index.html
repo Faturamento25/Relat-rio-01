@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infográfico de Faturamento SUS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #1f2937; /* Cor de texto mais escura para melhor legibilidade na impressão */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* INÍCIO: NOVAS REGRAS PARA IMPRESSÃO */
+        @media print {
+            body {
+                background-color: #fff; /* Fundo branco para economia de tinta */
+                -webkit-print-color-adjust: exact; /* Força a impressão de cores de fundo e texto */
+                print-color-adjust: exact;
+                margin: 0;
+                padding: 0;
+            }
+            .container {
+                padding: 0;
+            }
+            /* Garante que os grids sejam exibidos como blocos para não "estourar" na impressão */
+            .grid {
+                display: block;
+            }
+            .grid > div,
+            .flex-col > div,
+            .md\:flex-row {
+                width: 100% !important; /* Faz com que as colunas ocupem a largura total */
+                margin-bottom: 2rem; /* Adiciona espaço entre as seções */
+                page-break-inside: avoid; /* Tenta evitar quebras de página dentro do elemento */
+            }
+            .chart-container {
+                width: 100% !important;
+                height: auto !important; /* Ajusta a altura automaticamente para o gráfico */
+            }
+            canvas {
+                width: 100% !important;
+                height: auto !important;
+            }
+            /* REMOVIDO: Oculta elementos que não são importantes para a versão impressa, como a logo colorida, por exemplo */
+            /* header img {
+                display: none;
+            } */
+            /* Remova a cor de fundo dos elementos para economizar tinta, mas mantém as bordas */
+            .bg-white, .bg-gray-100, .bg-\[\#00429d\] {
+                background-color: transparent !important;
+                color: #000 !important;
+            }
+            
+            /* Bloco para o Plano de Ação - Garante que tudo fique junto */
+            .plano-de-acao {
+                page-break-inside: avoid !important; /* Evita quebras dentro deste elemento */
+                display: block; /* Trata como um bloco */
+            }
+            /* Garante que os *elementos internos* dentro do plano de ação também não quebrem */
+            .plano-de-acao .flex-col > div, /* Para os blocos dos passos individuais */
+            .plano-de-acao .p-4 { /* Para os contêineres de cada passo */
+                page-break-inside: avoid !important;
+            }
+
+            /* Ajusta a exibição para que as setas fiquem ocultas na impressão */
+            .plano-de-acao .text-2xl.text-\[\#96c1eb\].self-center.mx-2.transform.md\:rotate-0.rotate-90 {
+                display: none !important;
+            }
+            
+            /* Ajusta a exibição para que os passos fiquem um embaixo do outro */
+            .plano-de-acao .flex-col > div {
+                margin-bottom: 1rem; /* Adiciona um espaço padrão entre os passos */
+            }
+        }
+        /* FIM: NOVAS REGRAS PARA IMPRESSÃO */
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+        
+        <header class="text-center mb-12">
+            <img src="download.png" alt="Logo do Hospital" class="mx-auto mb-4 h-28">
+            <h1 class="text-4xl font-bold text-[#00429d]">Impacto no Faturamento SUS</h1>
+            <p class="text-lg text-gray-600 mt-2">Análise de Atendimentos Reprocessados</p>
+        </header>
+
+        <main>
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+                <div class="md:col-span-1 bg-white p-6 rounded-lg shadow-md text-center">
+                    <h2 class="text-xl font-semibold text-gray-700 mb-2">Total de Primeiro Atendimento de Urgência Reprocessados</h2>
+                    <p class="text-6xl font-bold text-[#00429d]">207</p>
+                    <p class="text-gray-500 mt-2">Referente a Junho, Julho e Agosto de 2025</p>
+                </div>
+                <div class="md:col-span-2 bg-white p-6 rounded-lg shadow-md text-center">
+                    <h2 class="text-xl font-semibold text-gray-700 mb-2">Receita Total Lançada Tardiamente</h2>
+                    <p class="text-6xl font-bold text-[#96c1eb]">R$ 2.581,29</p>
+                    <p class="text-gray-500 mt-2">Valor que deixou de ser faturado nos meses de competência</p>
+                </div>
+            </section>
+
+            <section class="bg-white p-6 rounded-lg shadow-md mb-12">
+                <h2 class="text-2xl font-bold text-center text-[#00429d] mb-4">Análise Detalhada do Impacto Financeiro Mensal</h2>
+                <p class="text-center text-gray-600 mb-8">O gráfico abaixo detalha os valores que não foram faturados em seus respectivos meses devido a pendências documentais. Este valor foi lançado posteriormente a data real do atendimento, causando uma distorção no fluxo de caixa e nos relatórios de performance mensais.</p>
+                <div class="chart-container">
+                    <canvas id="impactoMensalChart"></canvas>
+                </div>
+            </section>
+            
+            <section class="bg-white p-6 rounded-lg shadow-md mb-12">
+                <h2 class="text-2xl font-bold text-center text-[#00429d] mb-4">Distribuição dos Prontuários Pendentes</h2>
+                 <p class="text-center text-gray-600 mb-8">A visualização mostra a proporção de consultas que precisaram ser reprocessadas por mês. Agosto apresentou o maior volume, impactando diretamente a carga de trabalho da equipe de faturamento no período.</p>
+                <div class="chart-container h-80 md:h-96 max-h-[450px]">
+                    <canvas id="distribuicaoConsultasChart"></canvas>
+                </div>
+            </section>
+
+            <section class="mb-12">
+                <h2 class="text-2xl font-bold text-center text-[#00429d] mb-8">Principais Consequências Operacionais</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                        <div class="text-4xl mb-4">⏱️</div>
+                        <h3 class="text-xl font-semibold text-[#0056b3] mb-2">Aumento do Retrabalho</h3>
+                        <p class="text-gray-600">A equipe de faturamento precisa revisitar, analisar e lançar manualmente atendimentos antigos, consumindo tempo que poderia ser dedicado às competências atuais.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                        <div class="text-4xl mb-4">📊</div>
+                        <h3 class="text-xl font-semibold text-[#0056b3] mb-2">Distorção de Relatórios</h3>
+                        <p class="text-gray-600">Os relatórios de produtividade e financeiros dos meses de origem e do mês de lançamento tornam-se imprecisos, dificultando a análise gerencial e a tomada de decisão.</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                        <div class="text-4xl mb-4">⚠️</div>
+                        <h3 class="text-xl font-semibold text-[#0056b3] mb-2">Risco de Glosas</h3>
+                        <p class="text-gray-600">O faturamento fora do prazo pode aumentar a probabilidade de glosas e questionamentos por parte dos órgãos de controle do SUS, exigindo ainda mais esforço para justificativas.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="plano-de-acao">
+                <h2 class="text-2xl font-bold text-center text-[#00429d] mb-8">Plano de Ação: Otimizando o Fluxo de Faturamento</h2>
+                <div class="flex flex-col md:flex-row justify-center items-center md:items-start space-y-4 md:space-y-0 md:space-x-4">
+                    <div class="p-4 bg-white rounded-lg shadow-md w-full md:w-1/4 text-center">
+                        <div class="font-bold text-lg text-white bg-[#00429d] rounded-t-md py-2">1. Revisão do Fluxo</div>
+                        <p class="p-4 text-gray-600">Mapear o processo de coleta de documentos desde o atendimento inicial para identificar gargalos.</p>
+                    </div>
+                    
+                    <div class="text-2xl text-[#96c1eb] self-center mx-2 transform md:rotate-0 rotate-90">➔</div>
+
+                    <div class="p-4 bg-white rounded-lg shadow-md w-full md:w-1/4 text-center">
+                        <div class="font-bold text-lg text-white bg-[#00429d] rounded-t-md py-2">2. Implementar Alertas</div>
+                        <p class="p-4 text-gray-600">Criar um sistema de notificação automática para pendências antes do fechamento mensal.</p>
+                    </div>
+                    
+                    <div class="text-2xl text-[#96c1eb] self-center mx-2 transform md:rotate-0 rotate-90">➔</div>
+
+                    <div class="p-4 bg-white rounded-lg shadow-md w-full md:w-1/4 text-center">
+                        <div class="font-bold text-lg text-white bg-[#00429d] rounded-t-md py-2">3. Capacitação</div>
+                        <p class="p-4 text-gray-600">Treinar equipes de atendimento sobre a importância e o impacto da documentação correta no ciclo financeiro.</p>
+                    </div>
+                    
+                    <div class="text-2xl text-[#96c1eb] self-center mx-2 transform md:rotate-0 rotate-90">➔</div>
+                    
+                    <div class="p-4 bg-white rounded-lg shadow-md w-full md:w-1/4 text-center">
+                        <div class="font-bold text-lg text-white bg-[#00429d] rounded-t-md py-2">4. Relatórios Gerenciais</div>
+                        <p class="p-4 text-gray-600">Desenvolver e distribuir relatórios de pendências para que as lideranças possam atuar proativamente.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-12 pt-8 border-t border-gray-300">
+            <p class="text-gray-500">Relatório gerado em 10 de Setembro de 2025.</p>
+        </footer>
+    </div>
+
+    <script>
+        const tooltipTitleCallback = (tooltipItems) => {
+            const item = tooltipItems[0];
+            let label = item.chart.data.labels[item.dataIndex];
+            if (Array.isArray(label)) {
+                return label.join(' ');
+            }
+            return label;
+        };
+        const impactoMensalData = {
+            labels: ['Maio', 'Junho', 'Julho'],
+            datasets: [{
+                label: 'Valor Reprocessado (R$)',
+                data: [349.16, 748.10, 1483.93],
+                backgroundColor: ['#96c1eb', '#5698d9', '#0072c6'],
+                borderColor: ['#96c1eb', '#5698d9', '#0072c6'],
+                borderWidth: 1
+            }]
+        };
+        const impactoMensalCtx = document.getElementById('impactoMensalChart').getContext('2d');
+        new Chart(impactoMensalCtx, {
+            type: 'bar',
+            data: impactoMensalData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return 'R$ ' + value;
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: tooltipTitleCallback,
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.y !== null) {
+                                    label += new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(context.parsed.y);
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        const distribuicaoConsultasData = {
+            labels: ['28 - Junho', '60 - Julho', '119 - Agosto'],
+            datasets: [{
+                label: 'Quantidade de Consultas',
+                data: [28, 60, 119],
+                backgroundColor: [
+                    '#96c1eb',
+                    '#0072c6',
+                    '#00429d'
+                ],
+                hoverOffset: 4
+            }]
+        };
+        const distribuicaoConsultasCtx = document.getElementById('distribuicaoConsultasChart').getContext('2d');
+        new Chart(distribuicaoConsultasCtx, {
+            type: 'doughnut',
+            data: distribuicaoConsultasData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: tooltipTitleCallback
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
